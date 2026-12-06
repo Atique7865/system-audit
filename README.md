@@ -113,7 +113,16 @@ Look for both `execve` rules and the key `audit-wazuh-c`. Check the `lost` count
 
 ## 4. Configure the Wazuh agent
 
-Add this block inside the agent's `<ossec_config>` in `/var/ossec/etc/ossec.conf`:
+Edit the agent configuration as root:
+
+```bash
+sudo vim /var/ossec/etc/ossec.conf
+```
+
+This is an existing configuration file. Do not replace its contents. In Vim,
+type `/</ossec_config>` and press `Enter` to find the opening tag. Move to a
+blank line before the matching `</ossec_config>`, press `i` to enter Insert
+mode, and add this block:
 
 ```xml
 <localfile>
@@ -121,6 +130,11 @@ Add this block inside the agent's `<ossec_config>` in `/var/ossec/etc/ossec.conf
   <location>/var/log/audit/audit.log</location>
 </localfile>
 ```
+
+Press `Esc`, type `:wq`, and press `Enter` to save and exit. If a matching
+`<localfile>` entry for this audit log already exists, keep one copy rather
+than adding a duplicate. In Vim, `:q!` exits without saving if you need to
+discard an accidental edit.
 
 Restart the agent and check status/logs:
 
@@ -134,7 +148,16 @@ Use your configuration management or Wazuh centralized agent configuration where
 
 ## 5. Configure suspicious-command detection on the Wazuh manager
 
-The manager's CDB list maps executable command names to a severity label. Example file: `/var/ossec/etc/lists/suspicious-programs`:
+The manager's CDB list maps executable command names to a severity label.
+Create or edit the list with Vim:
+
+```bash
+sudo vim /var/ossec/etc/lists/suspicious-programs
+```
+
+This file may be new. Press `i`, enter the entries below (or add them to the
+existing list without removing entries you still need), then press `Esc`,
+type `:wq`, and press `Enter`.
 
 ```text
 nc:red
@@ -144,19 +167,51 @@ tcpdump:orange
 
 Treat this as a starter list only. Names can be benign in approved troubleshooting; labels are triage hints, not proof of malicious activity. Maintain the list through review and change control. Avoid putting secrets or command arguments in this file.
 
-Ensure the list is included under `<ruleset>` in `/var/ossec/etc/ossec.conf`:
+Register the list in the manager's existing `/var/ossec/etc/ossec.conf`:
+
+```bash
+sudo vim /var/ossec/etc/ossec.conf
+```
+
+In Vim, search for `<ruleset>` by typing `/<ruleset>` and pressing `Enter`.
+Add the `<list>` line below inside the existing `<ruleset>` element; do not
+create a second `<ruleset>` block or overwrite the file. If this list is
+already registered, do not add it again.
 
 ```xml
 <list>etc/lists/suspicious-programs</list>
 ```
 
-The `audit-keys` list maps audit keys to event types and should include the command key used above:
+Save and exit with `Esc`, `:wq`, `Enter`. The `audit-keys` list maps audit
+keys to event types and should include the command key used above. Edit the
+manager's existing list (commonly `/var/ossec/etc/lists/audit-keys`) with Vim:
+
+```bash
+sudo vim /var/ossec/etc/lists/audit-keys
+```
+
+Add the mapping on its own line, preserving other mappings. If the file or
+parent directory is absent, check the installed Wazuh layout before creating
+it. Save with `Esc`, `:wq`, `Enter`.
 
 ```text
 audit-wazuh-c:command
 ```
 
-Create a local rule in `/var/ossec/etc/rules/local_rules.xml`. Check that rule ID `100210` is not already in use and confirm the parent rule ID against the installed Wazuh ruleset/version before deployment. The following follows the Wazuh proof-of-concept format:
+Edit the existing local rule file in Vim:
+
+```bash
+sudo vim /var/ossec/etc/rules/local_rules.xml
+```
+
+Do not replace the file. Check that rule ID `100210` is not already in use and
+confirm the parent rule ID against the installed Wazuh ruleset/version before
+deployment. Find the existing rules/groups in the file, then add this rule
+group at the appropriate location (for example, alongside other top-level
+`<group>` blocks). In Vim, search for the ID by typing `/100210` and pressing
+`Enter`; press `n` to check later matches. Do not nest a new top-level group
+inside another group.
+The following follows the Wazuh proof-of-concept format:
 
 ```xml
 <group name="audit,">
@@ -168,6 +223,11 @@ Create a local rule in `/var/ossec/etc/rules/local_rules.xml`. Check that rule I
   </rule>
 </group>
 ```
+
+Save with `Esc`, `:wq`, `Enter`. If your editor reports a write-permission
+error, exit without saving and reopen the file with the `sudo vim` command
+above. After editing XML, check manager logs/configuration validation for
+syntax errors before relying on alerts.
 
 The PoC list has labels such as `red` and compares a value using `check_value`. If you want severity-specific rules, create separate rules with `check_value="red"` / `yellow` / `orange`, and confirm the exact syntax supported by your Wazuh version. Do not deploy a rule that has not been validated against a representative event.
 
