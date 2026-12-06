@@ -62,14 +62,44 @@ sudo ls -l /var/log/audit/audit.log
 
 The Wazuh example uses `execve` rules for both 32-bit and 64-bit architectures, keyed as `audit-wazuh-c`. `auid=1000` is a placeholder; replace it with the approved numeric login UID. The `egid!=994` exclusion is environment-specific (often intended to omit a service group); verify the group ID before using it. Remove that filter if it is not valid for your host.
 
-Create `/etc/audit/rules.d/50-wazuh-command-audit.rules` as root:
+Create the persistent rules file as root. You can use either Vim or Nano. Replace
+`1001` below with the numeric UID recorded in section 1 before saving.
+
+**Using Vim:**
+
+```bash
+sudo vim /etc/audit/rules.d/50-wazuh-command-audit.rules
+```
+
+Press `i` to enter Insert mode, type or paste the two rules below, then press
+`Esc`, type `:wq`, and press `Enter` to save and exit.
+
+**Using Nano:**
+
+```bash
+sudo nano /etc/audit/rules.d/50-wazuh-command-audit.rules
+```
+
+Type or paste the two rules below. Press `Ctrl+O`, then `Enter` to write the
+file, and press `Ctrl+X` to exit.
+
+Use this exact file content, with the UID updated for your target account:
 
 ```text
 -a always,exit -F arch=b32 -S execve -F auid=1001 -F auid!=-1 -k audit-wazuh-c
 -a always,exit -F arch=b64 -S execve -F auid=1001 -F auid!=-1 -k audit-wazuh-c
 ```
 
-Replace `1001` with the target UID. If your deployment requires the Wazuh example’s group exclusion, append `-F egid!=994` only after confirming `994` is the intended group ID. On platforms that do not support `b32`, omit that rule if loading reports it as unsupported.
+If your deployment requires the Wazuh example’s group exclusion, append
+`-F egid!=994` to each applicable rule only after confirming `994` is the
+intended group ID. On platforms that do not support `b32`, omit that rule if
+loading reports it as unsupported.
+
+Confirm the file was saved with the intended UID and rules before loading it:
+
+```bash
+sudo cat /etc/audit/rules.d/50-wazuh-command-audit.rules
+```
 
 Load and inspect the rules:
 
